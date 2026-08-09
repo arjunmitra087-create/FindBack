@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  password      String
+  phone         String?
+  role          String         @default("USER") // USER or ADMIN
+  items         Item[]
+  claims        Claim[]
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Item {
+  id              String    @id @default(uuid())
+  type            String    // LOST or FOUND
+  name            String
+  category        String
+  brand           String?
+  color           String?
+  description     String
+  imageUrl        String?
+  location        String
+  date            DateTime
+  time            String?
+  status          String    @default("OPEN") // OPEN, POTENTIAL_MATCH, CLAIM_PENDING, VERIFIED, RETURNED, CLOSED
+  currentLocation String?   // Specific to FOUND items (where it is kept)
+  
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  
+  claims          Claim[]
+
+  matchesAsLost   Match[]   @relation("LostItemMatches")
+  matchesAsFound  Match[]   @relation("FoundItemMatches")
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Claim {
+  id            String   @id @default(uuid())
+  itemId        String
+  item          Item     @relation(fields: [itemId], references: [id])
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  
+  answers       String   // JSON string of answers
+  status        String   @default("PENDING") // PENDING, UNDER_REVIEW, APPROVED, REJECTED, COMPLETED
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Match {
+  id            String   @id @default(uuid())
+  lostItemId    String
+  lostItem      Item     @relation("LostItemMatches", fields: [lostItemId], references: [id])
+  foundItemId   String
+  foundItem     Item     @relation("FoundItemMatches", fields: [foundItemId], references: [id])
+  
+  score         Int      // Percentage (0-100)
+  reason        String   // Explanation of the match
+  
+  createdAt     DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  message   String
+  isRead    Boolean  @default(false)
+  link      String?  // Optional URL to redirect to
+  createdAt DateTime @default(now())
+}
